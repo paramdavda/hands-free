@@ -34,13 +34,6 @@ extension Hand {
         return index > 1.1 && r.dropFirst().compactMap { $0 }.filter { $0 < index - 0.12 }.count >= 2
     }
 
-    /// Index knuckle to little knuckle, in palm lengths. Small when the hand is edge-on.
-    func knuckleWidth(aspect: CGFloat) -> CGFloat? {
-        guard let palm = palmSize(aspect: aspect), palm > 0,
-              let index = at(.indexMCP, aspect), let little = at(.littleMCP, aspect) else { return nil }
-        return index.distance(to: little) / palm
-    }
-
     func pose(aspect: CGFloat) -> Pose {
         guard let palm = palmSize(aspect: aspect), palm >= 0.07,
               let wrist = at(.wrist, aspect), let knuckle = at(.middleMCP, aspect) else { return .other }

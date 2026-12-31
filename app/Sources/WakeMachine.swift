@@ -131,26 +131,3 @@ struct WakeMachine {
     private mutating func endHolds() { wake = nil; fist = nil; wakeProgress = 0 }
     private mutating func release() { mode = .watching; control = nil; controllingHand = nil; activity = nil; fistTaken = false; endHolds() }
 }
-
-/// Counts wakes over a stretch of ordinary cooking, when every wake is an accident.
-struct CookingTest {
-    static let length = 600.0
-    let start: TimeInterval
-    private(set) var wakes = 0
-    private(set) var finished = false
-
-    init(start: TimeInterval) { self.start = start }
-
-    mutating func step(time: TimeInterval, event: WakeMachine.Event?) {
-        guard !finished else { return }
-        if event == .woke { wakes += 1 }
-        if time - start >= Self.length { finished = true }
-    }
-
-    func text(at time: TimeInterval) -> String {
-        let count = "\(wakes) accidental wake\(wakes == 1 ? "" : "s")"
-        if finished { return "Cooking test done:\n\(count) in 10 minutes" }
-        let left = max(0, Int(Self.length - (time - start)))
-        return String(format: "Cooking test, %d:%02d left\n%@", left / 60, left % 60, count)
-    }
-}

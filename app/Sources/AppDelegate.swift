@@ -2,7 +2,6 @@ import AppKit
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private enum Key { static let autoOff = "autoOffMinutes", speed = "scrollSpeed", off = "gesturesOff" }
-    private static let countdown = 5.0, measureFor = 10.0
 
     private let camera = BuiltInCamera()
     private lazy var power = PowerController(
@@ -11,16 +10,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var item: NSStatusItem!
     private var recent: [TrackedFrame] = []
 
-    private enum Measuring { case no, waiting(TimeInterval), running(TimeInterval, [TrackedFrame]), done(String) }
-    private var measuring = Measuring.no
     private var machine = WakeMachine()
-    private var cooking: CookingTest?
-    private var fingers: FingerTest?
     private let sender = ScrollSender()
     private lazy var driver = HandDriver(
         sensitivity: UserDefaults.standard.object(forKey: Key.speed) as? Double ?? 1, output: sender, shortcuts: ShortcutSender())
     private static let speeds: [(String, Double)] = [("Slow", 0.6), ("Medium", 1), ("Fast", 1.6)]
-    private var motion: MotionRecorder?
     private var signals: [DispatchSourceSignal] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -51,12 +45,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func powerChanged() {
         recent = []
-        measuring = .no
         machine = WakeMachine()
         driver.stop()
-        cooking = nil
-        fingers = nil
-        motion = nil
         panel.view.hands = []
         panel.view.active = false
         panel.view.wakeProgress = 0
@@ -90,9 +80,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         recent.append(frame)
         recent.removeAll { frame.time - $0.time > 3 }
         let event = machine.step(frame)
-        cooking?.step(time: frame.time, event: event)
-        if event != nil { updateRate() }
-        if fingers == nil && motion == nil { driver.process(frame, event: event, machine: &machine) } else { driver.stop() }
+        if event != nil { camera.setActive(machine.mode == .active) } // faster while a hand is in control
+        driver.process(frame, event: event, machine: &machine)
         panel.view.active = machine.mode == .active
         panel.view.controllingHand = machine.controllingHand
         panel.view.wakeProgress = machine.wakeProgress
@@ -102,46 +91,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             : machine.mode == .active ? activeTitle(at: frame.time)
             : machine.wakeProgress > 0 ? "Hold still…"
             : frame.hands.isEmpty ? "Watching for an open palm" : "Watching: hold up an open palm"
-
-        if motion != nil {
-            let was = motion!.isDone
-            motion!.step(frame)
-            if motion!.isDone, !was { updateRate() }
-            panel.view.title = motion!.title
-            panel.view.detail = motion!.detail
-            return
-        }
-        if fingers != nil {
-            fingers!.step(frame)
-            panel.view.title = fingers!.title
-            panel.view.detail = fingers!.detail
-            return
-        }
-        switch measuring {
-        case .no:
-            panel.view.detail = cooking?.text(at: frame.time) ?? TrackingSummary(recent)?.text ?? ""
-        case .waiting(let start):
-            let left = start - frame.time
-            if left > 0 {
-                panel.view.title = "Measuring in \(Int(left.rounded(.up)))…"
-                panel.view.detail = "Hold up an open hand"
-            } else {
-                measuring = .running(frame.time + Self.measureFor, [frame])
-            }
-        case .running(let end, var frames):
-            frames.append(frame)
-            if frame.time >= end {
-                let text = TrackingSummary(frames)?.text ?? "No frames arrived"
-                measuring = .done(text)
-            } else {
-                measuring = .running(end, frames)
-                panel.view.title = "Measuring, \(Int((end - frame.time).rounded(.up))) s left"
-                panel.view.detail = "Keep your hand up"
-            }
-        case .done(let text):
-            panel.view.title = "10-second result"
-            panel.view.detail = text
-        }
+        panel.view.detail = TrackingSummary(recent)?.text ?? ""
     }
 
     private func activeTitle(at time: TimeInterval) -> String {
@@ -199,33 +149,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let gestures = NSMenuItem(title: "Gestures", action: nil, keyEquivalent: "")
         gestures.submenu = kinds
         menu.addItem(gestures)
-        if power.state == .on { // these all need the camera
-            let tools = NSMenu()
-            add("Record Pinches (25 s)", #selector(startPinches), to: tools)
-            add("Record Sideways Swipes (31 s)", #selector(startSwipes), to: tools)
-            add("Record Scrolling Motion (30 s)", #selector(startMotion), to: tools)
-            if let motion {
-                if motion.isDone { add("Copy Motion Result", #selector(copyMotion), to: tools) }
-                add("Clear Motion Result", #selector(clearMotion), to: tools)
-            }
-            tools.addItem(.separator())
-            add("Compare Relaxed Hand and Fist", #selector(startFingers), to: tools)
-            if let fingers {
-                if fingers.phase == .done { add("Copy Finger Result", #selector(copyFingers), to: tools) }
-                add("Clear Finger Result", #selector(clearFingers), to: tools)
-            }
-            tools.addItem(.separator())
-            add("Measure Tracking (starts in 5 s)", #selector(measure), to: tools)
-            if case .done = measuring { add("Clear Result", #selector(clearResult), to: tools) }
-            if cooking == nil {
-                add("Start 10-Minute Cooking Test", #selector(startCooking), to: tools)
-            } else {
-                add("Clear Cooking Test", #selector(clearCooking), to: tools)
-            }
-            let tuning = NSMenuItem(title: "Tuning", action: nil, keyEquivalent: "")
-            tuning.submenu = tools
-            menu.addItem(tuning)
-        }
         if !ScrollSender.isAllowed { add("Allow Scrolling…", #selector(allowScrolling), to: menu) }
         menu.addItem(.separator())
         add("Quit Hands-free", #selector(quit), to: menu)
@@ -245,54 +168,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         UserDefaults.standard.set(driver.sensitivity, forKey: Key.speed)
     }
     @objc private func turnOff() { power.turnOff() }
-    @objc private func clearResult() { measuring = .no }
     @objc private func quit() { NSApp.terminate(nil) }
-    @objc private func measure() {
-        guard let last = recent.last else { return }
-        fingers = nil
-        motion = nil
-        measuring = .waiting(last.time + Self.countdown)
-    }
-    @objc private func startCooking() {
-        guard let last = recent.last else { return }
-        measuring = .no
-        fingers = nil
-        motion = nil
-        cooking = CookingTest(start: last.time)
-    }
-    /// Faster while a hand is in control or its motion is being recorded.
-    private func updateRate() {
-        camera.setActive(machine.mode == .active || (motion != nil && !motion!.isDone))
-    }
-    @objc private func startMotion() { record { MotionTest(start: $0) } }
-    @objc private func startPinches() { record { PinchTest(start: $0) } }
-    @objc private func startSwipes() { record { SwipeTest(start: $0) } }
-    private func record(_ make: (TimeInterval) -> MotionRecorder) {
-        guard let last = recent.last else { return }
-        measuring = .no
-        fingers = nil
-        motion = make(last.time)
-        updateRate()
-    }
-    @objc private func clearMotion() { motion = nil; updateRate() }
-    @objc private func copyMotion() {
-        guard let motion else { return }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(motion.report, forType: .string)
-    }
-    @objc private func startFingers() {
-        guard let last = recent.last else { return }
-        measuring = .no
-        motion = nil
-        fingers = FingerTest(start: last.time)
-    }
-    @objc private func clearFingers() { fingers = nil }
-    @objc private func copyFingers() {
-        guard let fingers else { return }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(fingers.report, forType: .string)
-    }
-    @objc private func clearCooking() { cooking = nil }
     @objc private func setAutoOff(_ sender: NSMenuItem) {
         power.autoOffMinutes = sender.tag
         UserDefaults.standard.set(sender.tag, forKey: Key.autoOff)

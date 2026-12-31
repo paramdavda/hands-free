@@ -149,14 +149,6 @@ do {
     var o = Script(); o.play(10) { _ in [palmUp] }
     check(o.events == [.woke], "an open palm held still stays in control")
 }
-do {
-    var c = CookingTest(start: 100)
-    c.step(time: 200, event: .woke); c.step(time: 300, event: .stoppedByFist)
-    check(c.text(at: 300) == "Cooking test, 6:40 left\n1 accidental wake", "cooking test counts down")
-    c.step(time: 700, event: nil); c.step(time: 800, event: .woke)
-    check(c.finished && c.wakes == 1, "cooking test ends at 10 minutes")
-}
-
 // Scrolling. 1 is a palm length.
 /// Pixels per camera frame, at 30 frames per second.
 func play(_ frames: [(tip: Double?, knuckle: Double?)], noise: Double = 0, speed: Double = 1) -> [Int] {
@@ -349,41 +341,6 @@ do {
 }
 check(ShortcutSender.isSafe(.back, in: "com.apple.Safari") && !ShortcutSender.isSafe(.back, in: "com.apple.dt.Xcode") && !ShortcutSender.isSafe(.forward, in: nil), "back and forward only in browsers and viewers")
 
-do {
-    var r = MotionTest(start: 0)
-    for i in 0...(31 * 30) { r.step(TrackedFrame(time: Double(i) / 30, hands: [pointing], aspect: a169, processingMs: 0)) }
-    let lines = r.report.split(separator: "\n")
-    check(r.phase == .done && lines.count == 4 && lines[1].hasPrefix("Down the page (30 fps): "), "motion test records each part (\(r.report.count) characters)")
-}
-
-do {
-    var r = PinchTest(start: 0)
-    for i in 0...(26 * 30) { r.step(TrackedFrame(time: Double(i) / 30, hands: [okAt(0, 0)], aspect: a169, processingMs: 0)) }
-    let lines = r.report.split(separator: "\n")
-    check(r.isDone && lines.count == 3 && lines[2].hasPrefix("Sideways: "), "pinch recording has both parts (\(r.report.count) characters)")
-}
-do {
-    var r = SwipeTest(start: 0)
-    for i in 0...(32 * 30) { r.step(TrackedFrame(time: Double(i) / 30, hands: i % 9 == 0 ? [] : [turned(0)], aspect: a169, processingMs: 0)) }
-    let lines = r.report.split(separator: "\n")
-    check(r.isDone && lines.count == 4 && lines[1].hasPrefix("Left: 8") && lines[1].contains(" - "), "swipe recording has each part (\(r.report.count) characters)")
-    print("info  one frame: \(SwipeTest.row(TrackedFrame(time: 0, hands: [turned(0)], aspect: a169, processingMs: 0)))")
-}
-
-// Finger comparison
-do {
-    var f = FingerTest(start: 0), phases: [FingerTest.Phase] = []
-    for i in 0...(25 * 15) {
-        let t = Double(i) / 15
-        let hand = t < 14 ? madeUp(curl: [0.4, 0.4, 0.4, 0.4]) : fistUp
-        f.step(TrackedFrame(time: t, hands: i % 10 == 0 ? [] : [hand], aspect: a169, processingMs: 0))
-        if phases.last != f.phase { phases.append(f.phase) }
-    }
-    check(phases == [.ready, .relaxed, .change, .fist, .done], "finger test runs through its phases")
-    check(f.detail == "Relaxed read as fist: 0%\nFist read as fist: 100%", "finger test tells the hands apart")
-    print(f.report)
-}
-
 #if RECORDED
 checkRecordings() // optional checks against real recordings, kept out of git
 #endif
@@ -424,7 +381,7 @@ let view = IndicatorView(frame: NSRect(origin: .zero, size: IndicatorView.size))
 view.hands = drawn.hands
 view.title = drawn.hands.isEmpty ? "Looking for a hand" : "Hand in view"
 view.detail = s.text
-if CommandLine.arguments.count > 2 { view.active = true; view.controllingHand = 0; view.title = "Active: make a fist to stop"; view.detail = "Cooking test, 6:40 left\n1 accidental wake" }
+if CommandLine.arguments.count > 2 { view.active = true; view.controllingHand = 0; view.title = "Active: make a fist to stop"; view.detail = s.text }
 let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
 view.cacheDisplay(in: view.bounds, to: rep)
 try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: CommandLine.arguments[1]))
