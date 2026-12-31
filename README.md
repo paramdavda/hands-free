@@ -28,7 +28,7 @@ It also stops when your hand leaves for 3 seconds. Every gesture except scrollin
 - **Built-in camera only.** It never uses a nearby iPhone.
 - **Few keys.** It can scroll and press a short fixed list of shortcuts. It can't click or type text.
 
-The optional recorders in the menu keep hand positions as numbers, in memory, until you clear them, turn the camera off or quit. They leave the app only if you choose Copy.
+The optional recorders in the **Tuning** menu keep hand positions as numbers, in memory, until you clear them, turn the camera off or quit. They leave the app only if you choose Copy.
 
 ## Build it
 
@@ -66,6 +66,7 @@ They use made-up hands and drawn images, not the camera, and press no real keys.
 ## Good to know
 
 - **Tuned on very few hands.** Yours may need different limits: they are at the top of `ScrollEngine.swift`, `Gestures.swift`, `AppSwitcher.swift` and `WakeMachine.swift`.
+- **The Tuning menu helps you find those limits.** It appears while the camera is on. It records your own scrolls, swipes and pinches as numbers you can copy, compares your relaxed hand with your fist, measures tracking, and counts accidental wakes while you cook.
 - **Don't type while the app switcher is open.** Command is held down, so Q would quit an app. If the app crashes at that moment, tap the real Command key once.
 - **A US-style keyboard layout is assumed** for the shortcuts.
 - **False readings happen.** A curled hand against your chin or a thumbs up can look like a fist, and waving while it's active can count as a swipe.

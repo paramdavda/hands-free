@@ -53,7 +53,7 @@ struct SwipeTest: MotionRecorder {
         case .right: return "Swipe RIGHT, several times (\(secondsLeft))"
         case .rest2: return "Next: sideways, hold still (\(secondsLeft))"
         case .still: return "Sideways, hold still (\(secondsLeft))"
-        case .done: return "Done: use Copy Motion Result"
+        case .done: return "Done: see Copy in the Tuning menu"
         }
     }
 

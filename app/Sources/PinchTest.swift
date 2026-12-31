@@ -39,7 +39,7 @@ struct PinchTest: MotionRecorder {
         case .zoom: return "Zoom IN and OUT, as usual (\(secondsLeft))"
         case .rest: return "Pause. Next: pinch, move sideways (\(secondsLeft))"
         case .sideways: return "Pinch: RIGHT and LEFT, repeat (\(secondsLeft))"
-        case .done: return "Done: use Copy Motion Result"
+        case .done: return "Done: see Copy in the Tuning menu"
         }
     }
 

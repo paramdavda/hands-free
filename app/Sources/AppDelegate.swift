@@ -177,28 +177,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if let left = power.minutesLeft { add("Turns off in \(left) min", nil, to: menu) }
         }
         menu.addItem(.separator())
-        if power.state == .on {
-            if case .done = measuring { add("Clear Result", #selector(clearResult), to: menu) }
-            add("Record Pinches (25 s)", #selector(startPinches), to: menu)
-            add("Record Sideways Swipes (31 s)", #selector(startSwipes), to: menu)
-            add("Record Scrolling Motion (30 s)", #selector(startMotion), to: menu)
-            if let motion {
-                if motion.isDone { add("Copy Motion Result", #selector(copyMotion), to: menu) }
-                add("Clear Motion Result", #selector(clearMotion), to: menu)
-            }
-            menu.addItem(.separator())
-            add("Measure Tracking (starts in 5 s)", #selector(measure), to: menu)
-            add("Compare Relaxed Hand and Fist", #selector(startFingers), to: menu)
-            if let fingers {
-                if fingers.phase == .done { add("Copy Finger Result", #selector(copyFingers), to: menu) }
-                add("Clear Finger Result", #selector(clearFingers), to: menu)
-            }
-            if cooking == nil {
-                add("Start 10-Minute Cooking Test", #selector(startCooking), to: menu)
-            } else {
-                add("Clear Cooking Test", #selector(clearCooking), to: menu)
-            }
-        }
         let times = NSMenu()
         for m in [15, 30, 60, 120] {
             add("\(m) minutes", #selector(setAutoOff(_:)), to: times, tag: m, on: m == power.autoOffMinutes)
@@ -221,6 +199,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let gestures = NSMenuItem(title: "Gestures", action: nil, keyEquivalent: "")
         gestures.submenu = kinds
         menu.addItem(gestures)
+        if power.state == .on { // these all need the camera
+            let tools = NSMenu()
+            add("Record Pinches (25 s)", #selector(startPinches), to: tools)
+            add("Record Sideways Swipes (31 s)", #selector(startSwipes), to: tools)
+            add("Record Scrolling Motion (30 s)", #selector(startMotion), to: tools)
+            if let motion {
+                if motion.isDone { add("Copy Motion Result", #selector(copyMotion), to: tools) }
+                add("Clear Motion Result", #selector(clearMotion), to: tools)
+            }
+            tools.addItem(.separator())
+            add("Compare Relaxed Hand and Fist", #selector(startFingers), to: tools)
+            if let fingers {
+                if fingers.phase == .done { add("Copy Finger Result", #selector(copyFingers), to: tools) }
+                add("Clear Finger Result", #selector(clearFingers), to: tools)
+            }
+            tools.addItem(.separator())
+            add("Measure Tracking (starts in 5 s)", #selector(measure), to: tools)
+            if case .done = measuring { add("Clear Result", #selector(clearResult), to: tools) }
+            if cooking == nil {
+                add("Start 10-Minute Cooking Test", #selector(startCooking), to: tools)
+            } else {
+                add("Clear Cooking Test", #selector(clearCooking), to: tools)
+            }
+            let tuning = NSMenuItem(title: "Tuning", action: nil, keyEquivalent: "")
+            tuning.submenu = tools
+            menu.addItem(tuning)
+        }
         if !ScrollSender.isAllowed { add("Allow Scrolling…", #selector(allowScrolling), to: menu) }
         menu.addItem(.separator())
         add("Quit Hands-free", #selector(quit), to: menu)

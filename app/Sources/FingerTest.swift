@@ -50,7 +50,7 @@ struct FingerTest {
         case .relaxed: return "Relaxed: move as if scrolling (\(secondsLeft))"
         case .change: return "Now make a fist (\(secondsLeft))"
         case .fist: return "Keep your fist up (\(secondsLeft))"
-        case .done: return "Done: use Copy Finger Result"
+        case .done: return "Done: see Copy in the Tuning menu"
         }
     }
 

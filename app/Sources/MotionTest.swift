@@ -44,7 +44,7 @@ struct MotionTest: MotionRecorder {
         case .up: return "Scroll UP the page (\(secondsLeft))"
         case .rest2: return "Next: point and hold still (\(secondsLeft))"
         case .still: return "Point and hold still (\(secondsLeft))"
-        case .done: return "Done: use Copy Motion Result"
+        case .done: return "Done: see Copy in the Tuning menu"
         }
     }
 
